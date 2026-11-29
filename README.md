@@ -34,3 +34,10 @@ Validate with `node --check dist/game.js` and `node --test tests/relics.test.mjs
 
 ## Creature encounters
 Move to the side indicated by the trail hint. Passing within 2.6 m sideways and 5 m along the trail discovers the creature and saves it immediately to the existing local save. A creature first discovered during the current run grants blessings only when approached in a later run, even if it appears again on the same trail. To try the first encounter, steer left toward the creature around 72 m and open the discovery book.
+
+## Biome ambience
+The five regions now have distinct subtle airborne effects: warm desert dust, alpine snow, meadow petals, lake lights and crystal motes. They follow the visible stretch of the trail, stay outside the runner's central corridor, and never collide, award shards or change movement. Effects fade out during the last 20 m of a region and fade in over the first 20 m of the next, following the existing 420 m biome order.
+
+A fixed pool of 64 particles uses one InstancedMesh, one low-poly geometry and one transparent material, without textures, shadow casting, depth writes or new lights. Meshes, transform buffers and helper objects are reused; no particles accumulate with distance. This is separate from the footstep dust in PR #19. Pause/book freeze particle movement, game over hides the effect, and restarting resets it deterministically. No external dependencies, assets or login.
+
+Run `node --test tests/*.mjs`, `node --check dist/game.js` and `node --check dist/biome-ambience.js`. Serve `dist`, start a run and watch the trail sides after the first 20 m. Regions change at 420/840/1260/1680 m and repeat after 2100 m. Test pause/book/restart and inspect the fade near each boundary. Real GPU visual QA, readability and mobile frame-rate checks remain manual; automated tests do not establish device performance.
