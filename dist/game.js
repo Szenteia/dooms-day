@@ -6,7 +6,7 @@ import { RELICS, createRunBlessings } from './relics.js';
 import { canMeetCreature, createCreatureRun, creatureIds } from './encounters.js';
 import { findUpcomingObstacle } from './obstacle-cue.js';
 import { createMonk } from './monk.js';
-import { ROAD_WIDTH, JUMP_DURATION, LOW_OBSTACLE_HEIGHT, TALL_OBSTACLE_HEIGHT, isOffRoad, targetRunSpeed, jumpHeight, touchesObstacle } from './movement.js';
+import { ROAD_WIDTH, JUMP_DURATION, LOW_OBSTACLE_HEIGHT, TALL_OBSTACLE_HEIGHT, isOffRoad, targetRunSpeed, jumpHeight, touchesObstacleDuringStep } from './movement.js';
 
 let blessings=createRunBlessings([]);
 const $=s=>document.querySelector(s);let save;try{save=JSON.parse(localStorage.getItem('dooms-day-v1'))}catch{}save={best:0,shards:0,creatures:[],fossils:[],runs:0,...save};save.creatures=creatureIds(save.creatures);const persist=()=>{try{localStorage.setItem('dooms-day-v1',JSON.stringify(save))}catch{}};
@@ -16,6 +16,7 @@ const mats=new Map(),geo={box:new T.BoxGeometry(1,1,1),ball:new T.IcosahedronGeo
 const biomes=[{name:'Aranyló sivatag',ground:'#ce995d',rock:'#aa7654',tree:'#8a9356',sky:'#d6af87'},{name:'A felhők kapuja',ground:'#9c9d92',rock:'#777e87',tree:'#486e6a',sky:'#b7cdd3'},{name:'Smaragd rétek',ground:'#719477',rock:'#818d87',tree:'#2d7161',sky:'#accbba'},{name:'Ezer tükör vidéke',ground:'#638e87',rock:'#849d9a',tree:'#427a72',sky:'#a0ccd1'},{name:'Az ősi gerinc',ground:'#7c8590',rock:'#626d7e',tree:'#43696b',sky:'#b0bccc'}];
 let state='menu',distance=0,hp=3,shards=0,lane=0,x=0,jumpElapsed=JUMP_DURATION,jumpY=0,speed=12,stridePhase=0,attack=0,cooldown=0,invul=0,nextChunk=0,time=0,biomeIndex=-1,creatureRun=createCreatureRun(save.creatures),chunks=[],objects=[],found=0;const LENGTH=32,SPAN=420;const rand=(a,b)=>a+Math.random()*(b-a);const monk=createMonk(scene,mesh);
 const hero=monk.root;
+const stepFrom={x:0,z:0,jumpElapsed:JUMP_DURATION},stepTo={x:0,z:0};
 const groundStatus=$('#ground-status');
 const obstacleStatus=$('#obstacle-status');
 const obstacleMarker=new T.Group();
@@ -70,7 +71,7 @@ function hit(){if(state!=='run'||cooldown>0)return;attack=.45;cooldown=blessings
 function start(){worldSeed=(Math.random()*4294967296)>>>0;blessings=createRunBlessings(save.fossils);for(const c of chunks)scene.remove(c.g);destruction.clear();chunks=[];objects=[];distance=0;hp=blessings.maxHealth;shards=0;lane=x=jumpY=attack=cooldown=invul=stridePhase=0;jumpElapsed=JUMP_DURATION;speed=12;groundStatus.hidden=true;nextChunk=0;biomeIndex=-1;creatureRun=createCreatureRun(save.creatures);found=0;hero.visible=true;state='run';$('#menu').hidden=true;$('#modal').hidden=true;save.runs++;persist();toast(blessings.active.length?'Aktív áldások: '+blessings.active.map(id=>RELICS[id].name).join(' · '):'Alacsony kő: ugorj · magas kapu: kerüld ki vagy üss')}
 function end(){state='over';save.best=Math.max(save.best,Math.floor(distance));save.shards+=shards;persist();$('#modal').hidden=false;$('#modal').innerHTML='<small>AZ UTAZÁS MEGMARAD BENNED</small><h2>Visszatérés a szentélybe</h2><p>'+Math.floor(distance)+' méter · '+shards+' szilánk · '+creatureRun.discoveries.size+' új lény</p><p>A felfedezett lények a következő körben már segítenek. Fosszíliáid és rekordod megmaradnak.</p><button class="primary" id="again">Új utazás →</button>';$('#again').onclick=start}
 $('#start').onclick=start;$('#collection').onclick=book;$('#book').onclick=book;$('#pause').onclick=()=>{if(state==='run'){state='pause';$('#pause').textContent='▶'}else if(state==='pause'&&$('#modal').hidden){state='run';$('#pause').textContent='Ⅱ'}};addEventListener('keydown',e=>{if(['Space','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.repeat)return;if(['KeyA','ArrowLeft'].includes(e.code))move(-1);if(['KeyD','ArrowRight'].includes(e.code))move(1);if(e.code==='Space')jump();if(['KeyJ','KeyK'].includes(e.code))hit();if(e.code==='Escape')$('#pause').click()});document.querySelectorAll('[data-action]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();({left:()=>move(-1),right:()=>move(1),jump,hit})[b.dataset.action]()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='run'){$('#pause').click()}});addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});renderer.setSize(innerWidth,innerHeight);
-for(let i=0;i<10;i++)chunk(nextChunk++);$('#loading').hidden=true;const clock=new T.Clock();function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);time+=dt;if(state==='run'){x=T.MathUtils.damp(x,lane*3,10,dt);
+for(let i=0;i<10;i++)chunk(nextChunk++);$('#loading').hidden=true;const clock=new T.Clock();function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);time+=dt;if(state==='run'){stepFrom.x=x;stepFrom.z=-distance;stepFrom.jumpElapsed=jumpElapsed;x=T.MathUtils.damp(x,lane*3,10,dt);
 const offRoad=isOffRoad(x);
 speed=T.MathUtils.damp(speed,targetRunSpeed(distance,x),14,dt);
 groundStatus.hidden=!offRoad;
@@ -78,6 +79,7 @@ distance+=dt*speed;hero.position.z=-distance;while(nextChunk*LENGTH<distance+270
 jumpElapsed=Math.min(JUMP_DURATION,jumpElapsed+dt);
 jumpY=jumpHeight(jumpElapsed);
 hero.position.y=jumpY;
+stepTo.x=x;stepTo.z=hero.position.z;
 attack=Math.max(0,attack-dt);
 cooldown-=dt;
 invul-=dt;
@@ -102,7 +104,7 @@ if (canMeetCreature(x, hero.position.z, o.x, o.z)) {
     toast(species[o.type] + ' áldása · +1 életerő');
   }
 }
-}else if(touchesObstacle(o.bounds,x,hero.position.z,jumpY)){o.done=true;destruction.shatter(o.g,o.kind);if(invul<=0){const protectedHit=blessings.absorbHit();if(!protectedHit)hp--;invul=1.5;toast(protectedHit?'✦ A magaslat oltalma kivédte az ütközést!':(o.bounds.max.y>LOW_OBSTACLE_HEIGHT+.01?'Magas akadály · kerüld ki vagy üss J-vel.':'Alacsony akadály · ugorj korábban vagy üss J-vel.'));if(hp<=0){end();break}}}}
+}else if(touchesObstacleDuringStep(o.bounds,stepFrom,stepTo,dt)){o.done=true;destruction.shatter(o.g,o.kind);if(invul<=0){const protectedHit=blessings.absorbHit();if(!protectedHit)hp--;invul=1.5;toast(protectedHit?'✦ A magaslat oltalma kivédte az ütközést!':(o.bounds.max.y>LOW_OBSTACLE_HEIGHT+.01?'Magas akadály · kerüld ki vagy üss J-vel.':'Alacsony akadály · ugorj korábban vagy üss J-vel.'));if(hp<=0){end();break}}}}
 let bi=Math.floor(distance/SPAN)%5;if(bi!==biomeIndex){biomeIndex=bi;$('#biome').textContent=biomes[bi].name;$('#chapter').textContent=['I · AZ ÉBREDÉS','II · A MAGASLAT','III · ÚJJÁSZÜLETÉS','IV · VÍZTÜKÖR','V · AZ ŐSI GERINC'][bi];scene.background.set(biomes[bi].sky);scene.fog.color.set(biomes[bi].sky);if(distance>10)toast(biomes[bi].name)}$('#distance').textContent=Math.floor(distance)+' m';$('#shards').textContent=shards;$('#health').textContent='● '.repeat(Math.max(0,hp));$('#progress').style.width=(distance%SPAN/SPAN*100)+'%'}
 if(state==='run')destruction.update(dt);
 updateObstacleCue();

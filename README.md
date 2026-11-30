@@ -34,3 +34,10 @@ Validate with `node --check dist/game.js` and `node --test tests/relics.test.mjs
 
 ## Creature encounters
 Move to the side indicated by the trail hint. Passing within 2.6 m sideways and 5 m along the trail discovers the creature and saves it immediately to the existing local save. A creature first discovered during the current run grants blessings only when approached in a later run, even if it appears again on the same trail. To try the first encounter, steer left toward the creature around 72 m and open the discovery book.
+
+## Continuous obstacle checks
+Obstacle collisions now examine the whole movement segment instead of only the end-of-frame position. Thin rocks or vegetation crossed between two frames therefore still register at the top speed (24 m/s, up to 0.96 m per 40 ms step). Horizontal overlap is computed for the existing player footprint, then the actual jump parabola is evaluated only during that overlap. A low obstacle cleared while airborne stays clear; a tall obstacle still collides. Landing after an obstacle has passed does not create a false hit, and landing partway through a step is handled.
+
+The sweep uses a straight segment between the frame's horizontal endpoints and reuses two step records. Jump height/duration, off-road slowdown, damage immunity, rewards and collision dimensions stay the same. It still uses axis-aligned model bounds (cave openings remain solid collision bounds); it is not triangle-level physics. Creature encounter distance rules are unchanged.
+
+Validate with `node --test tests/*.mjs`, `node --check dist/game.js` and `node --check dist/movement.js`. Serve `dist`, approach low obstacles and jump early enough; tall objects require steering or smashing. Try thin vegetation at high speed and low frame rate. Automated tests reproduce a thin obstacle missed at both endpoints, compare 500 trajectories against 40 substeps each, and run the real game loop with a renderer stub. Real browser/input-feel and GPU visual QA remain manual checks.
