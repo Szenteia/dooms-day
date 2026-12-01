@@ -34,3 +34,10 @@ Validate with `node --check dist/game.js` and `node --test tests/relics.test.mjs
 
 ## Creature encounters
 Move to the side indicated by the trail hint. Passing within 2.6 m sideways and 5 m along the trail discovers the creature and saves it immediately to the existing local save. A creature first discovered during the current run grants blessings only when approached in a later run, even if it appears again on the same trail. To try the first encounter, steer left toward the creature around 72 m and open the discovery book.
+
+## Graphics quality
+The header's **Részletes / Kímélő** button changes rendering quality immediately, including during a run or while paused. Detailed mode keeps the original maximum 1.6 device-pixel ratio and shadow rendering. Low mode caps the ratio at 1 and disables shadow rendering. World objects, obstacle visibility, collision rules, animations, rewards and simulation speed do not change; the canvas keeps the same logical viewport size.
+
+The preference uses the separate `dooms-day-graphics-v1` browser key, leaving the progression save untouched. Missing/invalid preferences default to detailed mode. If browser storage is blocked, the setting still works for the current page session. Resize/display-density changes respect the selected cap; returning to detailed mode requests a shadow update. No new dependencies, assets, renderer or login. Space on the focused quality button uses normal button activation instead of jumping.
+
+Validate with `node --test tests/*.mjs`, `node --check dist/game.js` and `node --check dist/graphics-quality.js`. Serve `dist`, compare both modes, switch while running and paused, resize the window, and reload to check the saved choice. Low mode reduces internal pixel count on dense displays and removes the shadow pass; actual FPS improvements depend on the device. Native browser/GPU appearance, keyboard activation, mobile header layout and device frame-rate checks remain manual; renderer-stub tests do not establish measured performance.

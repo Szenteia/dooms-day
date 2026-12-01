@@ -18,3 +18,5 @@
   pointer-events: none;
 }
 #obstacle-status.tall { color: #ffb45e; }
+
+.header-controls{display:flex;align-items:center;gap:8px}#quality{font-size:11px;padding:10px;line-height:1.2}#quality[aria-pressed="true"]{border-color:#e9b66a}
