@@ -17,7 +17,7 @@ const mats=new Map(),geo={box:new T.BoxGeometry(1,1,1),ball:new T.IcosahedronGeo
 const biomes=[{name:'Aranyló sivatag',ground:'#ce995d',rock:'#aa7654',tree:'#8a9356',sky:'#d6af87'},{name:'A felhők kapuja',ground:'#9c9d92',rock:'#777e87',tree:'#486e6a',sky:'#b7cdd3'},{name:'Smaragd rétek',ground:'#719477',rock:'#818d87',tree:'#2d7161',sky:'#accbba'},{name:'Ezer tükör vidéke',ground:'#638e87',rock:'#849d9a',tree:'#427a72',sky:'#a0ccd1'},{name:'Az ősi gerinc',ground:'#7c8590',rock:'#626d7e',tree:'#43696b',sky:'#b0bccc'}];
 let state='menu',distance=0,hp=3,shards=0,lane=0,x=0,jumpElapsed=JUMP_DURATION,jumpY=0,speed=12,stridePhase=0,attack=0,cooldown=0,invul=0,nextChunk=0,time=0,biomeIndex=-1,creatureRun=createCreatureRun(save.creatures),chunks=[],objects=[],found=0;const LENGTH=32,SPAN=420;const rand=(a,b)=>a+Math.random()*(b-a);const monk=createMonk(scene,mesh);
 const hero=monk.root;
-const graphics=createGraphicsQuality(renderer);
+const graphics=createGraphicsQuality(renderer,{scene,getCachedMaterials:()=>mats.values()});
 const qualityButton=$('#quality');
 function updateQualityButton(){
   const low=graphics.mode==='low';
