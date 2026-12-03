@@ -34,3 +34,12 @@ Validate with `node --check dist/game.js` and `node --test tests/relics.test.mjs
 
 ## Creature encounters
 Move to the side indicated by the trail hint. Passing within 2.6 m sideways and 5 m along the trail discovers the creature and saves it immediately to the existing local save. A creature first discovered during the current run grants blessings only when approached in a later run, even if it appears again on the same trail. To try the first encounter, steer left toward the creature around 72 m and open the discovery book.
+
+## Airborne memory-shard arcs
+Low primary trail rocks now have optional three-shard golden arcs above them. Jump through the glowing diamonds to earn one memory shard each; walking underneath, using the staff or passing in another lane does not collect them. Arc spacing grows with the road's base speed. Fossils, cave gates and tall rocky-region obstacles do not get arcs. The first arc surrounds the low rock near 48 m; jump around 42 m in its center lane to collect it.
+
+Collection sweeps the hero's chest between frames (0.7 m collection radius) rather than checking only the final position. A collected item disappears and pays exactly once. These are pickups, not obstacle collision shapes; collecting them does not cancel damage, discover creatures or unlock fossils. Run rewards include the pickups, and game over banks them through the existing shard save and reports the airborne count. As with other current-run rewards on main, closing the page before game over does not bank them.
+
+One InstancedMesh with a fixed 72-slot pool reuses its geometry, material and transform storage. Collected/passed slots are recycled; a full pool skips an incoming arc rather than expanding. Pause/book freeze movement and collection; game over hides the pool and restart clears it. No assets, dependencies, new save schema or login.
+
+Run `node --test tests/*.mjs`, `node --check dist/game.js` and `node --check dist/air-shards.js`. Serve `dist`, compare walking under the first arc with a timed jump, then inspect the end-of-run airborne count and saved balance. Tests cover swept collection, timed arcs, once-only rewards, capacity/recycling, pause/book and the real first obstacle through a renderer stub. Native GPU appearance, readability, input feel and mobile frame rate still require device verification.
