@@ -1,3 +1,4 @@
+import { isGateLaneOpen } from './cave-gates.js';
 import { LOW_OBSTACLE_HEIGHT } from './movement.js';
 
 export function findUpcomingObstacle(objects, laneX, playerZ, speed) {
@@ -14,9 +15,11 @@ export function findUpcomingObstacle(objects, laneX, playerZ, speed) {
     distance = gap;
   }
   if (!nearest) return null;
-  return {
+  const cue={
     bounds: nearest.bounds,
     distance,
     tall: nearest.bounds.max.y > LOW_OBSTACLE_HEIGHT + .01,
   };
+  if(nearest.kind==='cave'&&nearest.collisionParts)cue.passUnder=isGateLaneOpen(nearest.collisionParts,laneX);
+  return cue;
 }
