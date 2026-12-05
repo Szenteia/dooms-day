@@ -34,3 +34,10 @@ Validate with `node --check dist/game.js` and `node --test tests/relics.test.mjs
 
 ## Creature encounters
 Move to the side indicated by the trail hint. Passing within 2.6 m sideways and 5 m along the trail discovers the creature and saves it immediately to the existing local save. A creature first discovered during the current run grants blessings only when approached in a later run, even if it appears again on the same trail. To try the first encounter, steer left toward the creature around 72 m and open the discovery book.
+
+## Prophecy sky omen
+A distant eclipsing sun now visualizes the approaching darkness from the shrine's prophecy. Its shadow moves across the warm disc as the hero travels through the first five regions (0–2100 m); after that its coverage stops increasing and the endless run continues. A subtle violet corona slowly breathes. This is a cosmetic landmark, not a deadline, damage source, boss encounter or new reward rule. Restart resets it; menu, pause, book and game over keep its appearance frozen.
+
+Three unlit low-poly meshes use no textures, additional lights or shadows, and reuse their geometry/materials. They follow the camera at a fixed angular location in the sky, remain subject to normal world depth testing, and do not write to the depth buffer. Desktop and common portrait viewport projection tests cover the full geometry in menu/run views. Animation runs only with gameplay; camera placement remains updated during pause so the landmark stays in the sky as the camera settles. No save changes, dependency downloads or login.
+
+Run `node --test tests/*.mjs`, `node --check dist/game.js` and `node --check dist/sky-omen.js`. Serve `dist`, inspect the upper sky at the shrine and compare a longer run through the biomes. Try pause/book/restart and portrait mode. Tests check progression, bounded assets, reset, projection and the real game entrypoint with a renderer stub. GPU color/compositing, mountain occlusion, readability and mobile performance still require manual browser/device QA.
