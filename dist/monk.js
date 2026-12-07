@@ -33,6 +33,8 @@ export function createMonk(scene, mesh) {
   for (const side of [-1, 1]) {
     const hip = joint(torso, side * 0.22, 1.2, 0);
     const knee = joint(hip, 0, -0.55, 0);
+    hip.name = `Monk hip ${side}`;
+    knee.name = `Monk knee ${side}`;
     put('ball', robe, 0, -0.22, 0, 0.21, 0.36, 0.23, hip);
     put('cyl', cloth, 0, -0.26, 0, 0.115, 0.54, 0.11, knee);
     put('ball', '#302629', 0, -0.52, -0.11, 0.135, 0.13, 0.23, knee);
@@ -82,18 +84,28 @@ export function createMonk(scene, mesh) {
       speed = 0,
       steering = 0,
       airborne = false,
+      jumpProgress = 0.5,
       landing = 0,
       attack = 0,
     } = {}) {
-      const compression = airborne ? 0 : T.MathUtils.clamp(landing, 0, 1);
+      // Visual pose follows the controller's clock, never wall time or frame count.
+      const progress = T.MathUtils.clamp(jumpProgress, 0, 1);
+      const reach = T.MathUtils.smoothstep(progress, 0.5, 0.88);
+      const flight = airborne
+        ? T.MathUtils.smoothstep(progress, 0, 0.12) *
+          (1 - T.MathUtils.smoothstep(progress, 0.88, 1))
+        : 0;
+      const compression = airborne
+        ? T.MathUtils.smoothstep(progress, 0.88, 1)
+        : T.MathUtils.clamp(landing, 0, 1);
       const moving = Math.min(1, speed / 12) * (1 - compression * 0.55);
       const remaining = T.MathUtils.clamp(attack, 0, 1);
       const swing = Math.sin(remaining * Math.PI) ** 2;
-      torso.position.y = airborne
-        ? 0
-        : Math.abs(Math.sin(phase)) * 0.065 * moving - compression * 0.18;
-      torso.rotation.x = airborne ? -0.1 : -0.13 * moving - compression * 0.16;
-      poseGarments({ phase, speed, steering, airborne });
+      torso.position.y = (1 - flight) *
+        (Math.abs(Math.sin(phase)) * 0.065 * moving - compression * 0.18);
+      torso.rotation.x = T.MathUtils.lerp(
+        -0.13 * moving - compression * 0.16, -0.18 + reach * 0.22, flight);
+      poseGarments({ phase, speed, steering, airborne, flight });
       torso.rotation.z = steering * -0.2;
       torso.rotation.y = -0.45 * swing;
       torso.rotation.x -= 0.14 * swing;
@@ -102,15 +114,14 @@ export function createMonk(scene, mesh) {
       scarf.rotation.z = steering * 0.3;
       legs.forEach(({ hip, knee }, i) => {
         const stride = Math.sin(phase + i * Math.PI);
-        hip.rotation.x = airborne
-          ? 0.55 + i * 0.32
-          : stride * 0.7 * moving + compression * 0.45;
-        knee.rotation.x = airborne
-          ? -0.87
-          : -Math.max(0, -stride) * 0.96 * moving - compression * 0.8;
-        arms[i].shoulder.rotation.x = airborne
-          ? -0.65
-          : -stride * 0.58 * moving;
+        hip.rotation.x = T.MathUtils.lerp(
+          stride * 0.7 * moving + compression * 0.45,
+          (0.65 + i * 0.22) * (1 - reach) + 0.12 * reach, flight);
+        knee.rotation.x = T.MathUtils.lerp(
+          -Math.max(0, -stride) * 0.96 * moving - compression * 0.8,
+          -1.12 + reach * 0.82, flight);
+        arms[i].shoulder.rotation.x = T.MathUtils.lerp(
+          -stride * 0.58 * moving, -0.7 + reach * 0.42, flight);
         arms[i].elbow.rotation.x = -0.48;
       });
       arms[1].shoulder.rotation.y = -1.1 * swing;

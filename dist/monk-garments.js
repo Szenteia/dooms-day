@@ -49,17 +49,17 @@ export function createMonkGarments(torso, mesh) {
     });
   });
 
-  return function pose({ phase = 0, speed = 0, steering = 0, airborne = false } = {}) {
+  return function pose({ phase = 0, speed = 0, steering = 0, airborne = false, flight = airborne ? 1 : 0 } = {}) {
     const moving = T.MathUtils.clamp(speed / 12, 0, 1);
     const wind = T.MathUtils.clamp(speed / 24, 0, 1);
     const turn = T.MathUtils.clamp(steering, -1, 1);
     for (const { panel, angle } of panels) {
-      panel.rotation.x = -.12 - moving * .1 - (airborne ? .12 : 0)
+      panel.rotation.x = -.12 - moving * .1 - T.MathUtils.clamp(flight, 0, 1) * .12
         + Math.sin(phase * 2 + angle) * .055 * moving;
       panel.rotation.z = turn * .07 + Math.sin(phase + angle) * .035 * moving;
     }
     ribbons.forEach((segments, i) => segments.forEach((node, segment) => {
-      node.rotation.x = -.12 - wind * (.7 - segment * .1) - (airborne ? .2 : 0)
+      node.rotation.x = -.12 - wind * (.7 - segment * .1) - T.MathUtils.clamp(flight, 0, 1) * .2
         + Math.sin(phase * 1.4 + i * 1.7 - segment * .8) * .13 * moving;
       node.rotation.z = turn * (.12 + segment * .04)
         + Math.sin(phase * 1.1 + i * 2 + segment) * .07 * moving;

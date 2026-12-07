@@ -66,3 +66,48 @@ test('the swing reuses one arc and pose sampling is stable during jumps and paus
   pose({ ...jump, attack: 1 });
   assert.ok(poseSnapshot(root).every((angle, i) => Math.abs(angle - airborne[i]) < 1e-10));
 });
+
+test('jump pose tucks on ascent and extends both legs before touchdown', () => {
+  const { root, pose } = monk();
+  const input = {phase: 1.2, speed: 18, airborne: true};
+  pose({...input, jumpProgress: .3});
+  const ascent = [-1, 1].map(side => root.getObjectByName(`Monk knee ${side}`).rotation.x);
+  pose({...input, jumpProgress: .85});
+  for (const [i, side] of [-1, 1].entries()) {
+    assert.ok(root.getObjectByName(`Monk knee ${side}`).rotation.x > ascent[i] + .7);
+    assert.ok(root.getObjectByName(`Monk hip ${side}`).rotation.x < .2);
+  }
+});
+
+test('takeoff and touchdown match the ground pose without a joint snap', () => {
+  const {root, pose} = monk();
+  const input = {phase: 2, speed: 22, steering: -.5, attack: .4};
+  for (const [progress, landing] of [[0, 0], [1, 1]]) {
+    pose({...input, landing});
+    const grounded = poseSnapshot(root);
+    const groundY = root.children[0].position.y;
+    pose({...input, airborne: true, jumpProgress: progress});
+    assert.deepEqual(poseSnapshot(root), grounded);
+    assert.equal(root.children[0].position.y, groundY);
+  }
+});
+
+test('jump pose is repeatable and finite across off-road speeds and chained jumps', () => {
+  const {root, pose} = monk();
+  const meshes = [];
+  root.traverse(node => { if(node.isMesh) meshes.push(node); });
+  for (const speed of [0, 5.4, 12, 24]) {
+    for (let frame = 0; frame <= 200; frame++) {
+      const input = {phase: frame * .1, speed, airborne: true,
+        jumpProgress: (frame % 101) / 100, attack: .5, steering: .8};
+      pose(input);
+      const snapshot = poseSnapshot(root);
+      assert.ok(snapshot.every(Number.isFinite));
+      pose(input);
+      assert.deepEqual(poseSnapshot(root), snapshot);
+    }
+  }
+  const after = [];
+  root.traverse(node => { if(node.isMesh) after.push(node); });
+  assert.deepEqual(after, meshes);
+});
