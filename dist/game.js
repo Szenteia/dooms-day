@@ -819,6 +819,7 @@ function frame() {
       speed,
       steering: T.MathUtils.clamp((lane * 3 - x) / 3, -1, 1),
       airborne: jumpController.airborne,
+      jumpProgress: jumpController.elapsed / JUMP_DURATION,
       landing: jumpController.landing,
       attack: attack / 0.45,
     });
