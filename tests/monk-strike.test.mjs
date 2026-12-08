@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Mesh, MeshBasicMaterial, Scene } from '../dist/vendor/three.module.js';
 import { createMonk } from '../dist/monk.js';
+import { createJumpController, jumpHeight, JUMP_DURATION } from '../dist/movement.js';
 
 function monk() {
   const geometry = new BoxGeometry();
@@ -110,4 +111,61 @@ test('jump pose is repeatable and finite across off-road speeds and chained jump
   const after = [];
   root.traverse(node => { if(node.isMesh) after.push(node); });
   assert.deepEqual(after, meshes);
+});
+
+test('controller-driven buffered landings preserve the whole rig through takeoff', () => {
+  for (const queued of [false, true]) {
+    for (const speed of [5.4, 12, 24]) {
+      const controller = createJumpController();
+      const {root, pose} = monk();
+      const sample = () => {
+        pose({phase: 2, speed, attack: .4, airborne: controller.airborne,
+          jumpProgress: controller.elapsed / JUMP_DURATION, landing: controller.landing});
+        return [root.children[0].position.y, ...poseSnapshot(root)];
+      };
+      controller.request();
+      controller.update(.9);
+      if (queued) controller.request();
+      controller.update(.099);
+      const before = sample();
+      controller.update(.002);
+      assert.equal(controller.airborne, queued);
+      assert.ok(Math.abs(controller.height - jumpHeight(queued ? .001 : 1)) < 1e-10);
+      const after = sample();
+      assert.ok(Math.abs(after[0] - before[0]) < .01, 'torso must not pop up');
+      assert.ok(after.every((v, i) => Math.abs(v - before[i]) < .02), 'joints must not snap');
+      // Pausing provides no delta; the controller and rendered rig remain identical.
+      controller.update(0);
+      assert.deepEqual(sample(), after);
+      controller.update(1);
+      assert.equal(controller.airborne, false);
+      assert.equal(controller.height, 0);
+      controller.reset();
+      assert.equal(controller.landing, 0);
+    }
+  }
+});
+
+test('a manual jump during touchdown recovery keeps compression and then releases it', () => {
+  const controller = createJumpController();
+  const {root, pose} = monk();
+  const sample = () => {
+    pose({phase: 2, speed: 12, airborne: controller.airborne,
+      jumpProgress: controller.elapsed / JUMP_DURATION, landing: controller.landing});
+    return [root.children[0].position.y, ...poseSnapshot(root)];
+  };
+  controller.request();
+  controller.update(1.02);
+  const before = sample();
+  const recovery = controller.landing;
+  assert.ok(recovery > .8);
+  controller.request();
+  assert.equal(controller.landing, recovery);
+  assert.deepEqual(sample(), before);
+  controller.update(.22);
+  assert.equal(controller.landing, 0);
+  assert.equal(controller.airborne, true);
+  controller.reset();
+  controller.request();
+  assert.equal(controller.landing, 0, 'a fresh run has no stale compression');
 });

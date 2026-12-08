@@ -193,3 +193,11 @@ The monk now tucks both legs during ascent, extends them on descent, and blends 
 This change is based on the integrated development branch in PR #37. Run `node --test tests/*.mjs` (135 passing tests), plus syntax checks for the changed modules. New rig tests cover ascent/descent leg extension, exact takeoff/touchdown continuity, deterministic poses at road/off-road speeds, and bounded mesh reuse. Renderer-stub integration tests also pass; native GPU appearance and input feel remain manual QA.
 
 Try this branch with `python3 -m http.server 8000 --directory dist`, open http://localhost:8000, then jump with Space/mobile controls. Compare rising, apex and descending poses; queue a second jump just before landing, attack midair with J, pause mid-jump, and repeat off-road. The existing first low rock near 48 m remains jumpable; tall obstacles still require avoidance or destruction.
+
+## Continuous chained-jump recovery — 2026-12-08
+
+Queued jumps now retain touchdown compression and release it during the next takeoff, instead of snapping the torso upward and straightening the knees when the jump clock restarts. A manually requested jump during the short grounded recovery uses the same transition. Fresh runs still start without compression; jump physics, input buffering and obstacle collision rules are unchanged. This follows the PR #38 review finding and the saved December 7 correction patch, including repair of the multiline Google Fonts CSS import.
+
+This follow-up targets PR #38's branch. Validation: all 137 Node tests pass, including controller-driven queued and ordinary landings, all rig joint rotations at road/off-road speeds, frozen pause state, immediate manual re-jumps and reset. Syntax and whitespace checks pass. Native GPU appearance remains manual QA.
+
+Try `python3 -m http.server 8000 --directory dist` on this branch. Jump with Space, then press again just before touchdown to chain two jumps. The torso should remain compressed across contact and smoothly rise into the next jump. Compare pressing just after touchdown, repeat off-road, and pause/resume during takeoff. The change is not yet published to the live Site.

@@ -39,7 +39,7 @@ export function createJumpController() {
     request() {
       if (elapsed >= JUMP_DURATION) {
         elapsed = 0;
-        landingAge = landingDuration;
+        // Keep any touchdown recovery when jumping again immediately.
       } else {
         bufferedFor = bufferDuration;
       }
@@ -52,7 +52,8 @@ export function createJumpController() {
         const remaining = dt - untilLanding;
         if (bufferedFor > 0 && bufferedFor >= untilLanding) {
           elapsed = Math.min(JUMP_DURATION, remaining);
-          landingAge = landingDuration;
+          // A queued jump still touches down: carry compression into takeoff.
+          landingAge = Math.min(landingDuration, remaining);
         } else {
           elapsed = JUMP_DURATION;
           landingAge = Math.min(landingDuration, remaining);
