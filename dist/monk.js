@@ -95,9 +95,10 @@ export function createMonk(scene, mesh) {
         ? T.MathUtils.smoothstep(progress, 0, 0.12) *
           (1 - T.MathUtils.smoothstep(progress, 0.88, 1))
         : 0;
+      const recovery = T.MathUtils.clamp(landing, 0, 1);
       const compression = airborne
-        ? T.MathUtils.smoothstep(progress, 0.88, 1)
-        : T.MathUtils.clamp(landing, 0, 1);
+        ? Math.max(T.MathUtils.smoothstep(progress, 0.88, 1), recovery)
+        : recovery;
       const moving = Math.min(1, speed / 12) * (1 - compression * 0.55);
       const remaining = T.MathUtils.clamp(attack, 0, 1);
       const swing = Math.sin(remaining * Math.PI) ** 2;
